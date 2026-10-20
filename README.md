@@ -10,7 +10,7 @@
 [Deutsche Dokumentation](README_DE.md)
 
 > [!NOTE]
-> Experimental, unofficial ioBroker adapter for the ConnectLife Cloud. It has been tested with Hisense air conditioners. Manufacturer information is available on the [Hisense website](https://global.hisense.com/).
+> Experimental, unofficial ioBroker adapter for the ConnectLife Cloud. It has been tested with Hisense air conditioners and a Hisense refrigerator. Manufacturer information is available on the [Hisense website](https://global.hisense.com/).
 > Accounts created exclusively through Google, Apple or Microsoft sign-in are not currently supported. The adapter requires a ConnectLife email address and password.
 
 ## Requirements
@@ -31,6 +31,7 @@
 - Automatic creation of raw property states
 - Air-conditioner control for power, target temperature, operating mode, fan speed, silent, turbo, eco, horizontal swing and vertical swing
 - Read-only status states for washing machines (e.g. Hisense/Gorenje, device type 025): program, status, remaining time, progress, end time, spin speed, energy and water consumption
+- Refrigerator control (device type `026`) for fridge, freezer and variable-zone target temperatures, super cool, super freeze, eco and holiday mode, plus read-only compartment and ambient temperatures, ambient humidity and door/over-temperature alarms below `status`. States are only created for features the appliance reports, and temperature limits are taken from the appliance
 - Optional writing of unknown raw properties
 - Connection and error states below `info`
 - Automatic one-time retry after a ConnectLife `randStr check fail` response
@@ -151,6 +152,7 @@ Based in part on https://github.com/Bilan/connectlife-api-connector
 - Updated dependencies (adapter-core, axios, eslint-config, release-script, @types/node, @iobroker/testing) and the GitHub check action.
 - Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
 - The login session is stored encrypted in `info.session`, so restarts and updates no longer cause full account logins and login rate limits.
+- Added refrigerator support (device type `026`) with friendly control and status states. Air-conditioner states are unchanged.
 
 ### 0.3.1 (2026-08-06)
 
