@@ -5,7 +5,7 @@
 [English documentation](README.md)
 
 > [!NOTE]
-> Experimenteller, inoffizieller ioBroker-Adapter für die ConnectLife-Cloud. Getestet wurde er mit Hisense-Klimageräten.
+> Experimenteller, inoffizieller ioBroker-Adapter für die ConnectLife-Cloud. Getestet wurde er mit Hisense-Klimageräten und einem Hisense-Kühlschrank.
 > Konten, die ausschließlich über Google, Apple oder Microsoft angelegt wurden, werden derzeit nicht unterstützt. Der Adapter benötigt eine ConnectLife-E-Mail-Adresse und ein ConnectLife-Passwort.
 
 ## Voraussetzungen
@@ -26,6 +26,7 @@
 - automatische Anlage von Rohdatenpunkten
 - Klimaanlagen-Steuerung für Ein/Aus, Solltemperatur, Betriebsart, Lüfterstufe, Silent, Turbo, Eco sowie horizontale und vertikale Luftführung
 - Nur-Lese-Statusdatenpunkte für Waschmaschinen (z. B. Hisense/Gorenje, Gerätetyp 025): Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch
+- Kühlschrank-Steuerung (Gerätetyp `026`) für die Solltemperaturen von Kühlteil, Gefrierteil und variabler Zone, Super-Kühlen, Super-Gefrieren, Eco und Urlaubsmodus sowie schreibgeschützte Fach- und Umgebungstemperaturen, Umgebungsfeuchte und Tür-/Übertemperaturalarme unter `status`. Datenpunkte werden nur für Funktionen angelegt, die das Gerät meldet; die Temperaturgrenzen stammen vom Gerät
 - optionales Schreiben unbekannter Roh-Properties
 - Verbindungs- und Fehlerstatus unter `info`
 - automatische einmalige Wiederholung bei einem ConnectLife-Fehler `randStr check fail`
@@ -138,6 +139,7 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 - Abhängigkeiten (adapter-core, axios, eslint-config, release-script, @types/node, @iobroker/testing) und die GitHub-Prüfaktion aktualisiert.
 - Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
 - Die Login-Sitzung wird verschlüsselt in `info.session` gespeichert; Neustarts und Updates führen dadurch nicht mehr zu vollständigen Kontoanmeldungen und Login-Sperren.
+- Kühlschrank-Unterstützung (Gerätetyp `026`) mit eigenen Steuer- und Status-Datenpunkten hinzugefügt. Die Klimaanlagen-Datenpunkte bleiben unverändert.
 
 ### 0.3.1 (2026-08-06)
 
