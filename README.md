@@ -144,6 +144,7 @@ Based in part on https://github.com/Bilan/connectlife-api-connector
 
 ### **WORK IN PROGRESS**
 
+- Fixed ConnectLife logins failing with `403048 Api rate limit exceeded` by no longer sending a hard-coded, shared Gigya `gmid`.
 - Added read-only washing machine states below `controls` (program, status, remaining time, progress, end time, spin speed, energy and water consumption).
 - Added readable texts for known washing machine codes, a `finished` indicator and a `statusText` state.
 - Writes to read-only states are no longer forwarded to the ConnectLife Cloud.

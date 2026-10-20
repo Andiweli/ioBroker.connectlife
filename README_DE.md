@@ -131,6 +131,7 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 
 ### **WORK IN PROGRESS**
 
+- Behoben: ConnectLife-Anmeldungen scheiterten mit `403048 Api rate limit exceeded`, weil eine fest codierte, von allen Installationen geteilte Gigya-`gmid` gesendet wurde. Diese wird nicht mehr gesendet.
 - Nur-Lese-Datenpunkte für Waschmaschinen unter `controls` ergänzt (Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch).
 - Lesbare Texte für bekannte Waschmaschinen-Codes sowie die Datenpunkte `finished` und `statusText` ergänzt.
 - Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
