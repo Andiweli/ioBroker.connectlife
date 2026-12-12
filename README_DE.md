@@ -69,7 +69,7 @@ Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`)
 |---|---|
 | `running` | Programm läuft |
 | `finished` | Programm fertig, Wäsche noch nicht entnommen (wird beim Öffnen der Tür zurückgesetzt) |
-| `statusText` | Lesbarer Status in der Systemsprache: Bereit, Waschen, Spülen, Schleudern, Fertig |
+| `statusText` | Lesbarer Status in der Systemsprache: Bereit, Waschen, Spülen, Schleudern, Trocknen, Fertig |
 | `machineStatus` | Gerätestatus (Code) |
 | `programId` | Gewähltes Programm (Code) |
 | `programPhase` | Aktuelle Programmphase (Code) |
@@ -89,9 +89,9 @@ Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`)
 ConnectLife dokumentiert die Code-Werte nicht. Bekannte Codes werden als Text angezeigt (je nach Systemsprache auf Deutsch oder Englisch), unbekannte weiterhin als Zahl:
 
 - `machineStatus`: 0 = Bereit, 2 = In Betrieb
-- `programPhase`: 3 = Waschen, 4 = Spülen, 7 = Schleudern, 10 = Fertig (nur aussagekräftig, solange ein Programm läuft oder fertig ist)
+- `programPhase`: 3 = Waschen, 4 = Spülen, 7 = Schleudern, 8 = Trocknen, 10 = Fertig (nur aussagekräftig, solange ein Programm läuft oder fertig ist)
 - `doorStatus`: 1 = Entriegelt, 3 = Verriegelt
-- `programId`: 8 = Synthetik
+- `programId`: 2 = Synthetik Trocknen, 8 = Synthetik
 - `temperatureLevel`: 6 = 60 °C
 
 Weitere Programme und Temperaturstufen werden ergänzt, sobald sie bekannt sind. Diese Datenpunkte sind nicht beschreibbar; eine Fernsteuerung der Waschmaschine ist bewusst nicht vorgesehen.

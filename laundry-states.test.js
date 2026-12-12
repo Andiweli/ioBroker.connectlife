@@ -92,6 +92,16 @@ describe("Laundry states", () => {
         const en = toMap(buildLaundryStates({ ...runningWasher, Current_program_phase: "7" }));
         assert.equal(en.statusText.value, "Spin");
         assert.equal(en.programPhase.states[4], "Rinse");
+
+        const drying = toMap(
+            buildLaundryStates(
+                { ...runningWasher, Selected_program_ID: "2", Current_program_phase: "8", temperature: "0" },
+                new Date(),
+                "de",
+            ),
+        );
+        assert.equal(drying.statusText.value, "Trocknen");
+        assert.equal(drying.programId.states[2], "Synthetik Trocknen");
     });
 
     it("reports a finished program until the door is opened", () => {

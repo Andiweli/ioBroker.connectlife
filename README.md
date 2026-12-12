@@ -82,7 +82,7 @@ For washing machines (tested with a Gorenje washing machine, device type `025`),
 |---|---|
 | `running` | Program is running |
 | `finished` | Program finished, laundry not yet removed (resets when the door is opened) |
-| `statusText` | Readable status in the system language: Ready, Wash, Rinse, Spin, Finished |
+| `statusText` | Readable status in the system language: Ready, Wash, Rinse, Spin, Dry, Finished |
 | `machineStatus` | Machine status (code) |
 | `programId` | Selected program (code) |
 | `programPhase` | Current program phase (code) |
@@ -102,9 +102,9 @@ For washing machines (tested with a Gorenje washing machine, device type `025`),
 ConnectLife does not document the code values. Known codes are shown as text (in German or English, depending on the system language); unknown codes are shown as numbers:
 
 - `machineStatus`: 0 = ready, 2 = running
-- `programPhase`: 3 = wash, 4 = rinse, 7 = spin, 10 = finished (only meaningful while a program is running or finished)
+- `programPhase`: 3 = wash, 4 = rinse, 7 = spin, 8 = dry, 10 = finished (only meaningful while a program is running or finished)
 - `doorStatus`: 1 = unlocked, 3 = locked
-- `programId`: 8 = synthetics
+- `programId`: 2 = synthetics drying, 8 = synthetics
 - `temperatureLevel`: 6 = 60 °C
 
 Further programs and temperature levels will be added as they are identified. These states cannot be written; remote control of washing machines is intentionally not supported.
