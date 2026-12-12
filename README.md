@@ -24,6 +24,7 @@
 
 - ConnectLife login via Gigya and OAuth
 - OAuth refresh-token support to reduce full account logins
+- Encrypted storage of the login session, so adapter restarts and updates do not trigger new full account logins
 - Rate-limit handling with exponential backoff and a visible next retry time
 - Automatic discovery of devices registered in the account
 - Periodic retrieval of `statusList`
@@ -61,7 +62,9 @@ Open the created instance and enter the ConnectLife email address and password.
 
 ConnectLife may temporarily reject full account logins when too many login attempts occur. During this period the instance remains yellow, `info.connection` is `false`, and the adapter writes the reason and scheduled retry time to `info.lastError` and `info.nextRetry`.
 
-Leave the adapter running so its exponential backoff can control the retries. Restarting creates a new client session and forces another full login attempt; this should normally be avoided while the server-side limit is active. After a successful login, `info.connection` becomes `true` and both retry states are cleared.
+Leave the adapter running so its exponential backoff can control the retries. After a successful login, `info.connection` becomes `true` and both retry states are cleared.
+
+The adapter stores its login session (OAuth tokens and an active login backoff) encrypted in `info.session`. After a restart or update it continues with the stored session instead of performing a new full account login, and an active backoff is respected. The session is only reused for the same ConnectLife login; to force a fresh login, delete the value of `info.session` and restart the instance.
 
 ## Writing raw properties
 
@@ -104,7 +107,8 @@ connectlife.0
 │   ├── connection
 │   ├── lastUpdate
 │   ├── lastError
-│   └── nextRetry
+│   ├── nextRetry
+│   └── session
 └── devices
     └── DEVICE
         ├── info
@@ -132,6 +136,7 @@ Based in part on https://github.com/Bilan/connectlife-api-connector
 
 - Added read-only washing machine states below `controls` (program, status, remaining time, progress, end time, spin speed, energy and water consumption).
 - Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
+- The login session is stored encrypted in `info.session`, so restarts and updates no longer cause full account logins and login rate limits.
 
 ### 0.3.1 (2026-08-06)
 

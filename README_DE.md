@@ -19,6 +19,7 @@
 
 - ConnectLife-Login über Gigya und OAuth
 - OAuth-Refresh-Token zur Reduktion vollständiger Kontoanmeldungen
+- verschlüsselte Speicherung der Login-Sitzung, damit Neustarts und Updates keine neuen vollständigen Kontoanmeldungen auslösen
 - Behandlung von Login-Ratenlimits mit exponentiellem Backoff und sichtbarer Uhrzeit des nächsten Versuchs
 - automatische Erkennung der im Konto vorhandenen Geräte
 - regelmäßiger Abruf von `statusList`
@@ -48,7 +49,9 @@ Danach die Instanz öffnen und die ConnectLife-E-Mail-Adresse sowie das Passwort
 
 ConnectLife kann vollständige Kontoanmeldungen vorübergehend ablehnen, wenn in kurzer Zeit zu viele Loginversuche stattfinden. Während dieser Zeit bleibt die Instanz gelb, `info.connection` steht auf `false`, und der Adapter schreibt den Grund sowie die Uhrzeit des nächsten Versuchs nach `info.lastError` und `info.nextRetry`.
 
-Den Adapter in diesem Zustand weiterlaufen lassen, damit der exponentielle Backoff die Wiederholungen kontrolliert. Ein Neustart erzeugt eine neue Client-Sitzung und erzwingt einen weiteren vollständigen Loginversuch; während eines aktiven serverseitigen Limits sollte das normalerweise vermieden werden. Nach einem erfolgreichen Login wird `info.connection` auf `true` gesetzt und beide Retry-Datenpunkte werden geleert.
+Den Adapter in diesem Zustand weiterlaufen lassen, damit der exponentielle Backoff die Wiederholungen kontrolliert. Nach einem erfolgreichen Login wird `info.connection` auf `true` gesetzt und beide Retry-Datenpunkte werden geleert.
+
+Der Adapter speichert seine Login-Sitzung (OAuth-Tokens und einen aktiven Login-Backoff) verschlüsselt in `info.session`. Nach einem Neustart oder Update arbeitet er mit der gespeicherten Sitzung weiter, statt sich erneut vollständig anzumelden, und hält einen laufenden Backoff ein. Die Sitzung wird nur für dasselbe ConnectLife-Konto wiederverwendet. Für eine erzwungene Neuanmeldung den Wert von `info.session` löschen und die Instanz neu starten.
 
 ## Schreiben auf Rohdatenpunkte
 
@@ -91,7 +94,8 @@ connectlife.0
 │   ├── connection
 │   ├── lastUpdate
 │   ├── lastError
-│   └── nextRetry
+│   ├── nextRetry
+│   └── session
 └── devices
     └── DEVICE
         ├── info
@@ -119,6 +123,7 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 
 - Nur-Lese-Datenpunkte für Waschmaschinen unter `controls` ergänzt (Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch).
 - Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
+- Die Login-Sitzung wird verschlüsselt in `info.session` gespeichert; Neustarts und Updates führen dadurch nicht mehr zu vollständigen Kontoanmeldungen und Login-Sperren.
 
 ### 0.3.1 (2026-08-06)
 

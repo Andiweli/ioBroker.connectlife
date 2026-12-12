@@ -1,10 +1,12 @@
 "use strict";
 
+const crypto = require("node:crypto");
 const utils = require("@iobroker/adapter-core");
 const { ConnectLifeClient } = require("./lib/connectlife-client-v011");
 const { buildLaundryStates } = require("./lib/laundry-states");
 
 const INITIAL_REFRESH_RETRY_MS = 5000;
+const SESSION_STATE_ID = "info.session";
 
 class ConnectLifeAdapter extends utils.Adapter {
     constructor(options = {}) {
@@ -23,6 +25,8 @@ class ConnectLifeAdapter extends utils.Adapter {
         this.hadSuccessfulConnection = false;
         this.initialRefreshRetryAvailable = true;
         this.unloading = false;
+        this.lastStoredPlainSession = "";
+        this.sessionSavePromise = Promise.resolve();
 
         this.on("ready", this.onReady.bind(this));
         this.on("stateChange", this.onStateChange.bind(this));
@@ -50,7 +54,9 @@ class ConnectLifeAdapter extends utils.Adapter {
                 password: this.config.password,
                 log: this.log,
                 scheduleTimeout: this.setTimeout.bind(this),
+                onSessionChange: session => this.queueSessionSave(session),
             });
+            await this.restoreSession();
 
             this.subscribeStates("devices.*.controls.*");
             if (this.config.allowRawWrites === true) {
@@ -71,6 +77,81 @@ class ConnectLifeAdapter extends utils.Adapter {
                 const stateMessage = stateError instanceof Error ? stateError.message : String(stateError);
                 this.log.error(`Could not update initialization error states: ${stateMessage}`);
             }
+        }
+    }
+
+    getLoginHash() {
+        return crypto
+            .createHash("sha256")
+            .update(
+                String(this.config.login || "")
+                    .trim()
+                    .toLowerCase(),
+            )
+            .digest("hex");
+    }
+
+    async ensureSessionObject() {
+        await this.extendObjectAsync(SESSION_STATE_ID, {
+            type: "state",
+            common: {
+                name: "Stored ConnectLife login session (encrypted)",
+                type: "string",
+                role: "text",
+                read: true,
+                write: false,
+            },
+            native: {},
+        });
+    }
+
+    async restoreSession() {
+        try {
+            await this.ensureSessionObject();
+            const state = await this.getStateAsync(SESSION_STATE_ID);
+            if (!state || typeof state.val !== "string" || !state.val) {
+                return;
+            }
+
+            const plain = this.decrypt(state.val);
+            const stored = JSON.parse(plain);
+            if (!stored || stored.loginHash !== this.getLoginHash()) {
+                this.log.debug("Stored ConnectLife session belongs to another login and is ignored.");
+                return;
+            }
+
+            this.lastStoredPlainSession = plain;
+            if (!this.client.importSession(stored.session)) {
+                return;
+            }
+            if (this.client.accessToken || this.client.refreshToken) {
+                this.log.info("Restored the stored ConnectLife login session; no full account login is needed.");
+            } else if (this.client.loginBlockedUntil > Date.now()) {
+                const retryAt = new Date(this.client.loginBlockedUntil).toISOString();
+                this.log.info(`ConnectLife login is still rate-limited; the next login attempt is at ${retryAt}.`);
+            }
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            this.log.debug(`Could not restore the stored ConnectLife session: ${message}`);
+        }
+    }
+
+    queueSessionSave(session) {
+        this.sessionSavePromise = this.sessionSavePromise.then(() => this.saveSession(session));
+    }
+
+    async saveSession(session) {
+        try {
+            const plain = JSON.stringify({ loginHash: this.getLoginHash(), session });
+            if (this.lastStoredPlainSession === plain) {
+                return;
+            }
+            const encrypted = this.encrypt(plain);
+            await this.setStateAsync(SESSION_STATE_ID, encrypted, true);
+            this.lastStoredPlainSession = plain;
+        } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            this.log.debug(`Could not store the ConnectLife session: ${message}`);
         }
     }
 
