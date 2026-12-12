@@ -67,7 +67,9 @@ Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`)
 
 | Datenpunkt | Bedeutung |
 |---|---|
-| `running` | Programm läuft (`machine_status` = 2) |
+| `running` | Programm läuft |
+| `finished` | Programm fertig, Wäsche noch nicht entnommen (wird beim Öffnen der Tür zurückgesetzt) |
+| `statusText` | Lesbarer Status in der Systemsprache: Bereit, Waschen, Spülen, Schleudern, Fertig |
 | `machineStatus` | Gerätestatus (Code) |
 | `programId` | Gewähltes Programm (Code) |
 | `programPhase` | Aktuelle Programmphase (Code) |
@@ -84,7 +86,15 @@ Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`)
 | `energyConsumption` | Stromverbrauch in kWh |
 | `waterConsumption` | Wasserverbrauch in Litern |
 
-Die Bedeutung der Code-Werte (Programmnamen, Phasen, Türstatus, Temperaturstufen) ist von ConnectLife nicht dokumentiert und wird in einer späteren Version in lesbare Texte übersetzt. Diese Datenpunkte sind nicht beschreibbar; eine Fernsteuerung der Waschmaschine ist bewusst nicht vorgesehen.
+ConnectLife dokumentiert die Code-Werte nicht. Bekannte Codes werden als Text angezeigt (je nach Systemsprache auf Deutsch oder Englisch), unbekannte weiterhin als Zahl:
+
+- `machineStatus`: 0 = Bereit, 2 = In Betrieb
+- `programPhase`: 3 = Waschen, 4 = Spülen, 7 = Schleudern, 10 = Fertig (nur aussagekräftig, solange ein Programm läuft oder fertig ist)
+- `doorStatus`: 1 = Entriegelt, 3 = Verriegelt
+- `programId`: 8 = Synthetik
+- `temperatureLevel`: 6 = 60 °C
+
+Weitere Programme und Temperaturstufen werden ergänzt, sobald sie bekannt sind. Diese Datenpunkte sind nicht beschreibbar; eine Fernsteuerung der Waschmaschine ist bewusst nicht vorgesehen.
 
 ## Erwartete Objektstruktur
 
@@ -122,6 +132,7 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 ### **WORK IN PROGRESS**
 
 - Nur-Lese-Datenpunkte für Waschmaschinen unter `controls` ergänzt (Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch).
+- Lesbare Texte für bekannte Waschmaschinen-Codes sowie die Datenpunkte `finished` und `statusText` ergänzt.
 - Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
 - Die Login-Sitzung wird verschlüsselt in `info.session` gespeichert; Neustarts und Updates führen dadurch nicht mehr zu vollständigen Kontoanmeldungen und Login-Sperren.
 

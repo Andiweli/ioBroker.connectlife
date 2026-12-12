@@ -80,4 +80,42 @@ describe("Laundry states", () => {
         assert.equal(states.childLock, undefined);
         assert.equal(states.progress, undefined);
     });
+
+    it("shows readable texts for known codes in the system language", () => {
+        const de = toMap(buildLaundryStates(runningWasher, new Date(), "de"));
+        assert.equal(de.statusText.value, "Waschen");
+        assert.equal(de.programId.states[8], "Synthetik");
+        assert.equal(de.temperatureLevel.states[6], "60 °C");
+        assert.equal(de.doorStatus.states[3], "Verriegelt");
+        assert.equal(de.machineStatus.states[2], "In Betrieb");
+
+        const en = toMap(buildLaundryStates({ ...runningWasher, Current_program_phase: "7" }));
+        assert.equal(en.statusText.value, "Spin");
+        assert.equal(en.programPhase.states[4], "Rinse");
+    });
+
+    it("reports a finished program until the door is opened", () => {
+        const finished = {
+            ...runningWasher,
+            machine_status: "0",
+            Current_program_phase: "10",
+            Door_status: "1",
+            Selected_program_remaining_time_in_minutes: "0",
+        };
+        const atEnd = toMap(buildLaundryStates(finished, new Date(), "de"));
+        assert.equal(atEnd.running.value, false);
+        assert.equal(atEnd.finished.value, true);
+        assert.equal(atEnd.statusText.value, "Fertig");
+        assert.equal(atEnd.progress.value, 100);
+        assert.equal(atEnd.endTime.value, "");
+
+        const stillReportedRunning = toMap(buildLaundryStates({ ...finished, machine_status: "2" }, new Date(), "de"));
+        assert.equal(stillReportedRunning.running.value, false);
+        assert.equal(stillReportedRunning.finished.value, true);
+
+        const doorOpened = toMap(buildLaundryStates({ ...finished, Current_program_phase: "3" }, new Date(), "de"));
+        assert.equal(doorOpened.finished.value, false);
+        assert.equal(doorOpened.statusText.value, "Bereit");
+        assert.equal(doorOpened.progress.value, 0);
+    });
 });

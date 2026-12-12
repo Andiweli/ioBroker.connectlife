@@ -26,6 +26,7 @@ class ConnectLifeAdapter extends utils.Adapter {
         this.initialRefreshRetryAvailable = true;
         this.unloading = false;
         this.lastStoredPlainSession = "";
+        this.systemLanguage = "en";
         this.sessionSavePromise = Promise.resolve();
 
         this.on("ready", this.onReady.bind(this));
@@ -36,6 +37,10 @@ class ConnectLifeAdapter extends utils.Adapter {
 
     async onReady() {
         try {
+            const systemConfig = await this.getForeignObjectAsync("system.config");
+            if (systemConfig?.common?.language === "de") {
+                this.systemLanguage = "de";
+            }
             await this.ensureChannel("info", "Information");
             await this.ensureChannel("devices", "Devices");
             await this.setStateAsync("info.connection", false, true);
@@ -512,7 +517,7 @@ class ConnectLifeAdapter extends utils.Adapter {
     }
 
     async createFriendlyLaundryStates(objectId, status) {
-        for (const definition of buildLaundryStates(status)) {
+        for (const definition of buildLaundryStates(status, new Date(), this.systemLanguage)) {
             const stateId = `devices.${objectId}.controls.${definition.id}`;
             await this.extendObjectAsync(stateId, {
                 type: "state",
@@ -523,6 +528,7 @@ class ConnectLifeAdapter extends utils.Adapter {
                     read: true,
                     write: false,
                     ...(definition.unit ? { unit: definition.unit } : {}),
+                    ...(definition.states ? { states: definition.states } : {}),
                 },
                 native: {
                     deviceObjectId: objectId,
