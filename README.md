@@ -29,6 +29,7 @@
 - Periodic retrieval of `statusList`
 - Automatic creation of raw property states
 - Air-conditioner control for power, target temperature, operating mode, fan speed, silent, turbo, eco, horizontal swing and vertical swing
+- Read-only status states for washing machines (e.g. Hisense/Gorenje, device type 025): program, status, remaining time, progress, end time, spin speed, energy and water consumption
 - Optional writing of unknown raw properties
 - Connection and error states below `info`
 - Automatic one-time retry after a ConnectLife `randStr check fail` response
@@ -70,6 +71,31 @@ When **Allow writes to unknown raw properties** is enabled, these original prope
 
 Keep this option disabled for normal operation.
 
+## Washing machines
+
+For washing machines (tested with a Gorenje washing machine, device type `025`), the adapter creates the following **read-only** states below `devices.<device>.controls`:
+
+| State | Meaning |
+|---|---|
+| `running` | Program is running (`machine_status` = 2) |
+| `machineStatus` | Machine status (code) |
+| `programId` | Selected program (code) |
+| `programPhase` | Current program phase (code) |
+| `remainingTime` | Remaining time in minutes |
+| `totalTime` | Total program time in minutes |
+| `progress` | Program progress in % |
+| `endTime` | Estimated end time (HH:MM), empty when not running |
+| `temperatureLevel` | Temperature level (code, not °C) |
+| `spinSpeed` | Spin speed in rpm |
+| `rinseCount` | Number of rinses |
+| `doorStatus` | Door status (code) |
+| `childLock` | Child lock active |
+| `errorCode` | Error code (0 = no error) |
+| `energyConsumption` | Energy consumption in kWh |
+| `waterConsumption` | Water consumption in litres |
+
+The meaning of the code values (program names, phases, door status, temperature levels) is not documented by ConnectLife and will be mapped to readable texts in a later version. These states cannot be written; remote control of washing machines is intentionally not supported.
+
 ## Object structure
 
 ```text
@@ -101,6 +127,11 @@ Based in part on https://github.com/Bilan/connectlife-api-connector
 - Publication in the official ioBroker adapter repository
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- Added read-only washing machine states below `controls` (program, status, remaining time, progress, end time, spin speed, energy and water consumption).
+- Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
 
 ### 0.3.1 (2026-08-06)
 

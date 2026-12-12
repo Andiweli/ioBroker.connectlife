@@ -2,6 +2,7 @@
 
 const utils = require("@iobroker/adapter-core");
 const { ConnectLifeClient } = require("./lib/connectlife-client-v011");
+const { buildLaundryStates } = require("./lib/laundry-states");
 
 const INITIAL_REFRESH_RETRY_MS = 5000;
 
@@ -292,6 +293,7 @@ class ConnectLifeAdapter extends utils.Adapter {
         const status = device.statusList && typeof device.statusList === "object" ? device.statusList : {};
 
         await this.createFriendlyClimateStates(objectId, status);
+        await this.createFriendlyLaundryStates(objectId, status);
 
         if (this.config.createRawStates !== false) {
             for (const [property, value] of Object.entries(status)) {
@@ -428,6 +430,28 @@ class ConnectLifeAdapter extends utils.Adapter {
         }
     }
 
+    async createFriendlyLaundryStates(objectId, status) {
+        for (const definition of buildLaundryStates(status)) {
+            const stateId = `devices.${objectId}.controls.${definition.id}`;
+            await this.extendObjectAsync(stateId, {
+                type: "state",
+                common: {
+                    name: definition.name,
+                    type: definition.type,
+                    role: definition.role,
+                    read: true,
+                    write: false,
+                    ...(definition.unit ? { unit: definition.unit } : {}),
+                },
+                native: {
+                    deviceObjectId: objectId,
+                    readOnly: true,
+                },
+            });
+            await this.setStateAsync(stateId, definition.value, true);
+        }
+    }
+
     async createRawState(objectId, property, value) {
         const safeProperty = this.sanitizeId(property);
         const stateId = `devices.${objectId}.raw.${safeProperty}`;
@@ -459,6 +483,11 @@ class ConnectLifeAdapter extends utils.Adapter {
         try {
             const relativeId = id.slice(this.namespace.length + 1);
             const object = await this.getObjectAsync(relativeId);
+            if (object?.native?.readOnly === true || object?.common?.write === false) {
+                this.log.warn(`State ${id} is read-only and cannot be sent to the ConnectLife Cloud.`);
+                return;
+            }
+
             const apiProperty = object?.native?.apiProperty;
             const deviceObjectId = object?.native?.deviceObjectId;
 

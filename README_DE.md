@@ -24,6 +24,7 @@
 - regelmäßiger Abruf von `statusList`
 - automatische Anlage von Rohdatenpunkten
 - Klimaanlagen-Steuerung für Ein/Aus, Solltemperatur, Betriebsart, Lüfterstufe, Silent, Turbo, Eco sowie horizontale und vertikale Luftführung
+- Nur-Lese-Statusdatenpunkte für Waschmaschinen (z. B. Hisense/Gorenje, Gerätetyp 025): Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch
 - optionales Schreiben unbekannter Roh-Properties
 - Verbindungs- und Fehlerstatus unter `info`
 - automatische einmalige Wiederholung bei einem ConnectLife-Fehler `randStr check fail`
@@ -57,6 +58,31 @@ Ist **Schreiben auf unbekannte Rohdatenpunkte erlauben** aktiviert, können solc
 
 Für den normalen Betrieb sollte diese Option ausgeschaltet bleiben.
 
+## Waschmaschinen
+
+Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`) legt der Adapter unter `devices.<Gerät>.controls` folgende **Nur-Lese**-Datenpunkte an:
+
+| Datenpunkt | Bedeutung |
+|---|---|
+| `running` | Programm läuft (`machine_status` = 2) |
+| `machineStatus` | Gerätestatus (Code) |
+| `programId` | Gewähltes Programm (Code) |
+| `programPhase` | Aktuelle Programmphase (Code) |
+| `remainingTime` | Restlaufzeit in Minuten |
+| `totalTime` | Gesamtdauer des Programms in Minuten |
+| `progress` | Programmfortschritt in % |
+| `endTime` | Voraussichtliches Ende (HH:MM), leer wenn kein Programm läuft |
+| `temperatureLevel` | Temperaturstufe (Code, nicht °C) |
+| `spinSpeed` | Schleuderdrehzahl in U/min |
+| `rinseCount` | Anzahl der Spülgänge |
+| `doorStatus` | Türstatus (Code) |
+| `childLock` | Kindersicherung aktiv |
+| `errorCode` | Fehlercode (0 = kein Fehler) |
+| `energyConsumption` | Stromverbrauch in kWh |
+| `waterConsumption` | Wasserverbrauch in Litern |
+
+Die Bedeutung der Code-Werte (Programmnamen, Phasen, Türstatus, Temperaturstufen) ist von ConnectLife nicht dokumentiert und wird in einer späteren Version in lesbare Texte übersetzt. Diese Datenpunkte sind nicht beschreibbar; eine Fernsteuerung der Waschmaschine ist bewusst nicht vorgesehen.
+
 ## Erwartete Objektstruktur
 
 ```text
@@ -88,6 +114,11 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 - Veröffentlichung im offiziellen ioBroker-Adapter-Repository
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- Nur-Lese-Datenpunkte für Waschmaschinen unter `controls` ergänzt (Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch).
+- Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
 
 ### 0.3.1 (2026-08-06)
 
