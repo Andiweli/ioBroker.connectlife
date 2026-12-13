@@ -1,8 +1,21 @@
 {
   "common": {
     "name": "connectlife",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "news": {
+      "0.4.0": {
+        "en": "Added washing machine/washer-dryer and refrigerator support, fixed login rate limits caused by a shared Gigya gmid, stored the login session encrypted across restarts and updated dependencies.",
+        "de": "Unterstützung für Waschmaschinen/Waschtrockner und Kühlschränke ergänzt, Login-Sperren durch eine geteilte Gigya-gmid behoben, Login-Sitzung verschlüsselt über Neustarts gespeichert und Abhängigkeiten aktualisiert.",
+        "ru": "Добавлена поддержка стиральных и стирально-сушильных машин и холодильников, исправлены ограничения входа из-за общего Gigya gmid, сессия входа сохраняется в зашифрованном виде между перезапусками, обновлены зависимости.",
+        "pt": "Adicionado suporte para máquinas de lavar, máquinas de lavar e secar e frigoríficos, corrigidos limites de início de sessão causados por um gmid Gigya partilhado, a sessão é guardada encriptada entre reinícios e as dependências foram atualizadas.",
+        "nl": "Ondersteuning voor wasmachines, was-droogcombinaties en koelkasten toegevoegd, inlogbeperkingen door een gedeelde Gigya-gmid opgelost, inlogsessie versleuteld bewaard bij herstarts en afhankelijkheden bijgewerkt.",
+        "fr": "Prise en charge des lave-linge, lavantes-séchantes et réfrigérateurs ajoutée, limitations de connexion dues à un gmid Gigya partagé corrigées, session de connexion conservée chiffrée entre les redémarrages et dépendances mises à jour.",
+        "it": "Aggiunto il supporto per lavatrici, lavasciuga e frigoriferi, corretti i limiti di accesso causati da un gmid Gigya condiviso, sessione di accesso salvata cifrata tra i riavvii e dipendenze aggiornate.",
+        "es": "Añadida compatibilidad con lavadoras, lavadoras-secadoras y frigoríficos, corregidos los límites de inicio de sesión causados por un gmid de Gigya compartido, la sesión se guarda cifrada entre reinicios y se actualizaron las dependencias.",
+        "pl": "Dodano obsługę pralek, pralko-suszarek i lodówek, naprawiono limity logowania spowodowane wspólnym gmid Gigya, sesja logowania jest przechowywana w postaci zaszyfrowanej między restartami, zaktualizowano zależności.",
+        "uk": "Додано підтримку пральних і прально-сушильних машин та холодильників, виправлено обмеження входу через спільний Gigya gmid, сесія входу зберігається зашифрованою між перезапусками, оновлено залежності.",
+        "zh-cn": "新增洗衣机、洗烘一体机和冰箱支持，修复因共享 Gigya gmid 导致的登录限制，登录会话在重启后以加密方式保留，并更新了依赖项。"
+      },
       "0.3.1": {
         "en": "Fixed CI formatting, aligned check and deploy jobs with Node.js 24, and completed repository metadata while retaining Node.js 22 runtime support.",
         "de": "CI-Formatierung korrigiert, Prüf- und Deploy-Jobs auf Node.js 24 ausgerichtet und Repository-Metadaten vervollständigt; Node.js 22 bleibt unterstützt.",
@@ -117,7 +130,9 @@
       "gorenje",
       "asko",
       "air conditioner",
-      "climate"
+      "climate",
+      "washing machine",
+      "refrigerator"
     ],
     "licenseInformation": {
       "type": "free",
