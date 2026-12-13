@@ -196,3 +196,5 @@ Thank you for your support!
 MIT License
 
 Copyright (c) 2026 Andreas Stürmer
+
+[Older changelogs can be found there](CHANGELOG_OLD.md)
