@@ -125,7 +125,32 @@ describe("Laundry states", () => {
 
         const doorOpened = toMap(buildLaundryStates({ ...finished, Current_program_phase: "3" }, new Date(), "de"));
         assert.equal(doorOpened.finished.value, false);
-        assert.equal(doorOpened.statusText.value, "Bereit");
+        assert.equal(doorOpened.statusText.value, "Fertig");
         assert.equal(doorOpened.progress.value, 0);
+    });
+
+    it("shows standby, errors, temperatures and further programs", () => {
+        const standby = toMap(buildLaundryStates({ ...runningWasher, machine_status: "1" }, new Date(), "de"));
+        assert.equal(standby.statusText.value, "Standby");
+        assert.equal(standby.running.value, false);
+
+        const doorError = toMap(
+            buildLaundryStates({ ...runningWasher, machine_status: "4", error_code: "13" }, new Date(), "de"),
+        );
+        assert.equal(doorError.statusText.value, "Fehler: Tür offen");
+        assert.equal(doorError.errorCode.states[13], "Tür offen");
+        assert.equal(doorError.machineStatus.states[4], "Fehler");
+
+        const unknownError = toMap(buildLaundryStates({ ...runningWasher, machine_status: "4", error_code: "99" }));
+        assert.equal(unknownError.statusText.value, "Error: 99");
+
+        const cotton = toMap(
+            buildLaundryStates({ ...runningWasher, Selected_program_ID: "7", temperature: "4" }, new Date(), "de"),
+        );
+        assert.equal(cotton.programId.states[7], "Baumwolle");
+        assert.equal(cotton.programId.states[49], "Tägliche Wäsche");
+        assert.equal(cotton.temperatureLevel.states[4], "40 °C");
+        assert.equal(cotton.temperatureLevel.states[9], "90 °C");
+        assert.equal(cotton.temperatureLevel.states[0], undefined);
     });
 });
