@@ -69,7 +69,7 @@ Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`)
 |---|---|
 | `running` | Programm läuft |
 | `finished` | Programm fertig, Wäsche noch nicht entnommen (wird beim Öffnen der Tür zurückgesetzt) |
-| `statusText` | Lesbarer Status in der Systemsprache: Bereit, Waschen, Spülen, Schleudern, Trocknen, Fertig |
+| `statusText` | Lesbarer Status in der Systemsprache: Standby, Waschen, Spülen, Schleudern, Trocknen, Fertig, Fehler (mit Fehlertext) |
 | `machineStatus` | Gerätestatus (Code) |
 | `programId` | Gewähltes Programm (Code) |
 | `programPhase` | Aktuelle Programmphase (Code) |
@@ -88,11 +88,12 @@ Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`)
 
 ConnectLife dokumentiert die Code-Werte nicht. Bekannte Codes werden als Text angezeigt (je nach Systemsprache auf Deutsch oder Englisch), unbekannte weiterhin als Zahl:
 
-- `machineStatus`: 0 = Bereit, 2 = In Betrieb
+- `machineStatus`: 0 = Fertig, 1 = Standby, 2 = In Betrieb, 4 = Fehler
 - `programPhase`: 3 = Waschen, 4 = Spülen, 7 = Schleudern, 8 = Trocknen, 10 = Fertig (nur aussagekräftig, solange ein Programm läuft oder fertig ist)
 - `doorStatus`: 1 = Entriegelt, 3 = Verriegelt
-- `programId`: 2 = Synthetik Trocknen, 8 = Synthetik
-- `temperatureLevel`: 6 = 60 °C
+- `errorCode`: 0 = Kein Fehler, 13 = Tür offen
+- `programId`: 1 = Baumwolle Trocknen, 2 = Synthetik Trocknen, 4 = Auffrischen, 5 = Extra Hygiene, 6 = Trommelreinigung, 7 = Baumwolle, 8 = Synthetik, 9 = Eco 40-60, 10 = Wolle, 11 = Schnell Waschen + Trocknen, 14 = Schleudern, 16 = Baby, 20 = Spülen + Schleudern, 41 = Power 49', 49 = Tägliche Wäsche
+- `temperatureLevel`: Waschtemperatur in 10-°C-Schritten (z. B. 4 = 40 °C, 6 = 60 °C)
 
 Weitere Programme und Temperaturstufen werden ergänzt, sobald sie bekannt sind. Diese Datenpunkte sind nicht beschreibbar; eine Fernsteuerung der Waschmaschine ist bewusst nicht vorgesehen.
 
@@ -133,7 +134,8 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 
 - Behoben: ConnectLife-Anmeldungen scheiterten mit `403048 Api rate limit exceeded`, weil eine fest codierte, von allen Installationen geteilte Gigya-`gmid` gesendet wurde. Diese wird nicht mehr gesendet.
 - Nur-Lese-Datenpunkte für Waschmaschinen unter `controls` ergänzt (Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch).
-- Lesbare Texte für bekannte Waschmaschinen-Codes sowie die Datenpunkte `finished` und `statusText` ergänzt.
+- Lesbare Texte für bekannte Waschmaschinen-Codes (Gerätestatus, Phasen, Tür, Fehler, 15 Programme, Temperaturen) sowie die Datenpunkte `finished` und `statusText` ergänzt.
+- Abhängigkeiten (adapter-core, axios, eslint-config, release-script, @types/node, @iobroker/testing) und die GitHub-Prüfaktion aktualisiert.
 - Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
 - Die Login-Sitzung wird verschlüsselt in `info.session` gespeichert; Neustarts und Updates führen dadurch nicht mehr zu vollständigen Kontoanmeldungen und Login-Sperren.
 

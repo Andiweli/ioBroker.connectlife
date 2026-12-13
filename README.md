@@ -82,7 +82,7 @@ For washing machines (tested with a Gorenje washing machine, device type `025`),
 |---|---|
 | `running` | Program is running |
 | `finished` | Program finished, laundry not yet removed (resets when the door is opened) |
-| `statusText` | Readable status in the system language: Ready, Wash, Rinse, Spin, Dry, Finished |
+| `statusText` | Readable status in the system language: Standby, Wash, Rinse, Spin, Dry, Finished, Error (with error text) |
 | `machineStatus` | Machine status (code) |
 | `programId` | Selected program (code) |
 | `programPhase` | Current program phase (code) |
@@ -101,11 +101,12 @@ For washing machines (tested with a Gorenje washing machine, device type `025`),
 
 ConnectLife does not document the code values. Known codes are shown as text (in German or English, depending on the system language); unknown codes are shown as numbers:
 
-- `machineStatus`: 0 = ready, 2 = running
+- `machineStatus`: 0 = finished, 1 = standby, 2 = running, 4 = error
 - `programPhase`: 3 = wash, 4 = rinse, 7 = spin, 8 = dry, 10 = finished (only meaningful while a program is running or finished)
 - `doorStatus`: 1 = unlocked, 3 = locked
-- `programId`: 2 = synthetics drying, 8 = synthetics
-- `temperatureLevel`: 6 = 60 °C
+- `errorCode`: 0 = no error, 13 = door open
+- `programId`: 1 = cotton drying, 2 = synthetics drying, 4 = refresh, 5 = extra hygiene, 6 = drum clean, 7 = cotton, 8 = synthetics, 9 = Eco 40-60, 10 = wool, 11 = quick wash + dry, 14 = spin, 16 = baby, 20 = rinse + spin, 41 = Power 49', 49 = daily wash
+- `temperatureLevel`: wash temperature in steps of 10 °C (e.g. 4 = 40 °C, 6 = 60 °C)
 
 Further programs and temperature levels will be added as they are identified. These states cannot be written; remote control of washing machines is intentionally not supported.
 
@@ -146,7 +147,8 @@ Based in part on https://github.com/Bilan/connectlife-api-connector
 
 - Fixed ConnectLife logins failing with `403048 Api rate limit exceeded` by no longer sending a hard-coded, shared Gigya `gmid`.
 - Added read-only washing machine states below `controls` (program, status, remaining time, progress, end time, spin speed, energy and water consumption).
-- Added readable texts for known washing machine codes, a `finished` indicator and a `statusText` state.
+- Added readable texts for known washing machine codes (machine status, phases, door, errors, 15 programs, temperatures), a `finished` indicator and a `statusText` state.
+- Updated dependencies (adapter-core, axios, eslint-config, release-script, @types/node, @iobroker/testing) and the GitHub check action.
 - Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
 - The login session is stored encrypted in `info.session`, so restarts and updates no longer cause full account logins and login rate limits.
 
