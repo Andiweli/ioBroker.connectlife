@@ -116,4 +116,75 @@ describe("ConnectLifeClient request metadata", () => {
         await client.wait(100);
         assert.equal(scheduledDelay, 100);
     });
+    it("exports and restores the login session across restarts", async () => {
+        const first = createClient();
+        first.oauthTokenUrl = "https://example.invalid/oauth/token";
+        first.oauthClientData = { client_id: "client", client_secret: "secret", redirect_uri: "https://x.invalid" };
+        first.accessToken = "access";
+        first.accessTokenHardValidUntil = Date.now() + 60 * 60 * 1000;
+        first.tokenValidUntil = Date.now() + 50 * 60 * 1000;
+        first.refreshToken = "refresh";
+        first.refreshTokenValidUntil = Date.now() + 24 * 60 * 60 * 1000;
+
+        const stored = JSON.parse(JSON.stringify(first.exportSession()));
+        const second = createClient();
+
+        assert.equal(second.importSession(stored), true);
+        assert.equal(second.accessToken, "access");
+        assert.equal(second.refreshToken, "refresh");
+        assert.equal(second.canRefreshAccessToken(), true);
+        assert.equal(await second.ensureToken(), "access");
+    });
+
+    it("uses a restored refresh token instead of a full account login", async () => {
+        const client = createClient();
+        client.importSession({
+            version: 1,
+            accessToken: "expired",
+            accessTokenHardValidUntil: Date.now() - 1000,
+            tokenValidUntil: Date.now() - 1000,
+            refreshToken: "refresh",
+            refreshTokenValidUntil: Date.now() + 60 * 60 * 1000,
+            oauthTokenUrl: "https://example.invalid/oauth/token",
+            oauthClientData: { client_id: "client", client_secret: "secret", redirect_uri: "https://x.invalid" },
+        });
+
+        const requests = [];
+        client.http.post = async (url, body) => {
+            requests.push({ url, body: String(body) });
+            return { data: { access_token: "fresh", expires_in: 3600, refresh_token: "refresh2" } };
+        };
+        const sessions = [];
+        client.onSessionChange = session => sessions.push(session);
+
+        assert.equal(client.accessToken, null);
+        assert.equal(await client.ensureToken(), "fresh");
+        assert.equal(requests.length, 1);
+        assert.match(requests[0].body, /grant_type=refresh_token/);
+        assert.ok(!requests.some(request => request.url.includes("gigya")));
+        assert.equal(sessions.at(-1).accessToken, "fresh");
+        assert.equal(sessions.at(-1).refreshToken, "refresh2");
+    });
+
+    it("restores an active login backoff and ignores expired session data", async () => {
+        const client = createClient();
+        const restored = client.importSession({
+            version: 1,
+            accessToken: "old",
+            accessTokenHardValidUntil: Date.now() - 1000,
+            refreshToken: "old-refresh",
+            refreshTokenValidUntil: Date.now() - 1000,
+            oauthTokenUrl: "https://example.invalid/oauth/token",
+            oauthClientData: { client_id: "client" },
+            loginBlockedUntil: Date.now() + 10 * 60 * 1000,
+            loginBackoffMs: 20 * 60 * 1000,
+        });
+
+        assert.equal(restored, true);
+        assert.equal(client.accessToken, null);
+        assert.equal(client.refreshToken, null);
+        assert.equal(client.loginBackoffMs, 20 * 60 * 1000);
+        await assert.rejects(() => client.ensureToken(), error => error.isRateLimit === true);
+        assert.equal(createClient().importSession({ version: 99 }), false);
+    });
 });

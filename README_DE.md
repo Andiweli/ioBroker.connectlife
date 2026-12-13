@@ -19,11 +19,13 @@
 
 - ConnectLife-Login über Gigya und OAuth
 - OAuth-Refresh-Token zur Reduktion vollständiger Kontoanmeldungen
+- verschlüsselte Speicherung der Login-Sitzung, damit Neustarts und Updates keine neuen vollständigen Kontoanmeldungen auslösen
 - Behandlung von Login-Ratenlimits mit exponentiellem Backoff und sichtbarer Uhrzeit des nächsten Versuchs
 - automatische Erkennung der im Konto vorhandenen Geräte
 - regelmäßiger Abruf von `statusList`
 - automatische Anlage von Rohdatenpunkten
 - Klimaanlagen-Steuerung für Ein/Aus, Solltemperatur, Betriebsart, Lüfterstufe, Silent, Turbo, Eco sowie horizontale und vertikale Luftführung
+- Nur-Lese-Statusdatenpunkte für Waschmaschinen (z. B. Hisense/Gorenje, Gerätetyp 025): Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch
 - optionales Schreiben unbekannter Roh-Properties
 - Verbindungs- und Fehlerstatus unter `info`
 - automatische einmalige Wiederholung bei einem ConnectLife-Fehler `randStr check fail`
@@ -47,7 +49,9 @@ Danach die Instanz öffnen und die ConnectLife-E-Mail-Adresse sowie das Passwort
 
 ConnectLife kann vollständige Kontoanmeldungen vorübergehend ablehnen, wenn in kurzer Zeit zu viele Loginversuche stattfinden. Während dieser Zeit bleibt die Instanz gelb, `info.connection` steht auf `false`, und der Adapter schreibt den Grund sowie die Uhrzeit des nächsten Versuchs nach `info.lastError` und `info.nextRetry`.
 
-Den Adapter in diesem Zustand weiterlaufen lassen, damit der exponentielle Backoff die Wiederholungen kontrolliert. Ein Neustart erzeugt eine neue Client-Sitzung und erzwingt einen weiteren vollständigen Loginversuch; während eines aktiven serverseitigen Limits sollte das normalerweise vermieden werden. Nach einem erfolgreichen Login wird `info.connection` auf `true` gesetzt und beide Retry-Datenpunkte werden geleert.
+Den Adapter in diesem Zustand weiterlaufen lassen, damit der exponentielle Backoff die Wiederholungen kontrolliert. Nach einem erfolgreichen Login wird `info.connection` auf `true` gesetzt und beide Retry-Datenpunkte werden geleert.
+
+Der Adapter speichert seine Login-Sitzung (OAuth-Tokens und einen aktiven Login-Backoff) verschlüsselt in `info.session`. Nach einem Neustart oder Update arbeitet er mit der gespeicherten Sitzung weiter, statt sich erneut vollständig anzumelden, und hält einen laufenden Backoff ein. Die Sitzung wird nur für dasselbe ConnectLife-Konto wiederverwendet. Für eine erzwungene Neuanmeldung den Wert von `info.session` löschen und die Instanz neu starten.
 
 ## Schreiben auf Rohdatenpunkte
 
@@ -57,6 +61,41 @@ Ist **Schreiben auf unbekannte Rohdatenpunkte erlauben** aktiviert, können solc
 
 Für den normalen Betrieb sollte diese Option ausgeschaltet bleiben.
 
+## Waschmaschinen
+
+Für Waschmaschinen (getestet mit einer Gorenje-Waschmaschine, Gerätetyp `025`) legt der Adapter unter `devices.<Gerät>.controls` folgende **Nur-Lese**-Datenpunkte an:
+
+| Datenpunkt | Bedeutung |
+|---|---|
+| `running` | Programm läuft |
+| `finished` | Programm fertig, Wäsche noch nicht entnommen (wird beim Öffnen der Tür zurückgesetzt) |
+| `statusText` | Lesbarer Status in der Systemsprache: Bereit, Waschen, Spülen, Schleudern, Trocknen, Fertig |
+| `machineStatus` | Gerätestatus (Code) |
+| `programId` | Gewähltes Programm (Code) |
+| `programPhase` | Aktuelle Programmphase (Code) |
+| `remainingTime` | Restlaufzeit in Minuten |
+| `totalTime` | Gesamtdauer des Programms in Minuten |
+| `progress` | Programmfortschritt in % |
+| `endTime` | Voraussichtliches Ende (HH:MM), leer wenn kein Programm läuft |
+| `temperatureLevel` | Temperaturstufe (Code, nicht °C) |
+| `spinSpeed` | Schleuderdrehzahl in U/min |
+| `rinseCount` | Anzahl der Spülgänge |
+| `doorStatus` | Türstatus (Code) |
+| `childLock` | Kindersicherung aktiv |
+| `errorCode` | Fehlercode (0 = kein Fehler) |
+| `energyConsumption` | Stromverbrauch in kWh |
+| `waterConsumption` | Wasserverbrauch in Litern |
+
+ConnectLife dokumentiert die Code-Werte nicht. Bekannte Codes werden als Text angezeigt (je nach Systemsprache auf Deutsch oder Englisch), unbekannte weiterhin als Zahl:
+
+- `machineStatus`: 0 = Bereit, 2 = In Betrieb
+- `programPhase`: 3 = Waschen, 4 = Spülen, 7 = Schleudern, 8 = Trocknen, 10 = Fertig (nur aussagekräftig, solange ein Programm läuft oder fertig ist)
+- `doorStatus`: 1 = Entriegelt, 3 = Verriegelt
+- `programId`: 2 = Synthetik Trocknen, 8 = Synthetik
+- `temperatureLevel`: 6 = 60 °C
+
+Weitere Programme und Temperaturstufen werden ergänzt, sobald sie bekannt sind. Diese Datenpunkte sind nicht beschreibbar; eine Fernsteuerung der Waschmaschine ist bewusst nicht vorgesehen.
+
 ## Erwartete Objektstruktur
 
 ```text
@@ -65,7 +104,8 @@ connectlife.0
 │   ├── connection
 │   ├── lastUpdate
 │   ├── lastError
-│   └── nextRetry
+│   ├── nextRetry
+│   └── session
 └── devices
     └── DEVICE
         ├── info
@@ -88,6 +128,13 @@ Basiert auf Teilen von https://github.com/Bilan/connectlife-api-connector
 - Veröffentlichung im offiziellen ioBroker-Adapter-Repository
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- Nur-Lese-Datenpunkte für Waschmaschinen unter `controls` ergänzt (Programm, Status, Restlaufzeit, Fortschritt, Endzeit, Schleuderdrehzahl, Strom- und Wasserverbrauch).
+- Lesbare Texte für bekannte Waschmaschinen-Codes sowie die Datenpunkte `finished` und `statusText` ergänzt.
+- Schreibversuche auf Nur-Lese-Datenpunkte werden nicht mehr an die ConnectLife-Cloud weitergeleitet.
+- Die Login-Sitzung wird verschlüsselt in `info.session` gespeichert; Neustarts und Updates führen dadurch nicht mehr zu vollständigen Kontoanmeldungen und Login-Sperren.
 
 ### 0.3.1 (2026-08-06)
 

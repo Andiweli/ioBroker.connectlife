@@ -24,11 +24,13 @@
 
 - ConnectLife login via Gigya and OAuth
 - OAuth refresh-token support to reduce full account logins
+- Encrypted storage of the login session, so adapter restarts and updates do not trigger new full account logins
 - Rate-limit handling with exponential backoff and a visible next retry time
 - Automatic discovery of devices registered in the account
 - Periodic retrieval of `statusList`
 - Automatic creation of raw property states
 - Air-conditioner control for power, target temperature, operating mode, fan speed, silent, turbo, eco, horizontal swing and vertical swing
+- Read-only status states for washing machines (e.g. Hisense/Gorenje, device type 025): program, status, remaining time, progress, end time, spin speed, energy and water consumption
 - Optional writing of unknown raw properties
 - Connection and error states below `info`
 - Automatic one-time retry after a ConnectLife `randStr check fail` response
@@ -60,7 +62,9 @@ Open the created instance and enter the ConnectLife email address and password.
 
 ConnectLife may temporarily reject full account logins when too many login attempts occur. During this period the instance remains yellow, `info.connection` is `false`, and the adapter writes the reason and scheduled retry time to `info.lastError` and `info.nextRetry`.
 
-Leave the adapter running so its exponential backoff can control the retries. Restarting creates a new client session and forces another full login attempt; this should normally be avoided while the server-side limit is active. After a successful login, `info.connection` becomes `true` and both retry states are cleared.
+Leave the adapter running so its exponential backoff can control the retries. After a successful login, `info.connection` becomes `true` and both retry states are cleared.
+
+The adapter stores its login session (OAuth tokens and an active login backoff) encrypted in `info.session`. After a restart or update it continues with the stored session instead of performing a new full account login, and an active backoff is respected. The session is only reused for the same ConnectLife login; to force a fresh login, delete the value of `info.session` and restart the instance.
 
 ## Writing raw properties
 
@@ -70,6 +74,41 @@ When **Allow writes to unknown raw properties** is enabled, these original prope
 
 Keep this option disabled for normal operation.
 
+## Washing machines
+
+For washing machines (tested with a Gorenje washing machine, device type `025`), the adapter creates the following **read-only** states below `devices.<device>.controls`:
+
+| State | Meaning |
+|---|---|
+| `running` | Program is running |
+| `finished` | Program finished, laundry not yet removed (resets when the door is opened) |
+| `statusText` | Readable status in the system language: Ready, Wash, Rinse, Spin, Dry, Finished |
+| `machineStatus` | Machine status (code) |
+| `programId` | Selected program (code) |
+| `programPhase` | Current program phase (code) |
+| `remainingTime` | Remaining time in minutes |
+| `totalTime` | Total program time in minutes |
+| `progress` | Program progress in % |
+| `endTime` | Estimated end time (HH:MM), empty when not running |
+| `temperatureLevel` | Temperature level (code, not °C) |
+| `spinSpeed` | Spin speed in rpm |
+| `rinseCount` | Number of rinses |
+| `doorStatus` | Door status (code) |
+| `childLock` | Child lock active |
+| `errorCode` | Error code (0 = no error) |
+| `energyConsumption` | Energy consumption in kWh |
+| `waterConsumption` | Water consumption in litres |
+
+ConnectLife does not document the code values. Known codes are shown as text (in German or English, depending on the system language); unknown codes are shown as numbers:
+
+- `machineStatus`: 0 = ready, 2 = running
+- `programPhase`: 3 = wash, 4 = rinse, 7 = spin, 8 = dry, 10 = finished (only meaningful while a program is running or finished)
+- `doorStatus`: 1 = unlocked, 3 = locked
+- `programId`: 2 = synthetics drying, 8 = synthetics
+- `temperatureLevel`: 6 = 60 °C
+
+Further programs and temperature levels will be added as they are identified. These states cannot be written; remote control of washing machines is intentionally not supported.
+
 ## Object structure
 
 ```text
@@ -78,7 +117,8 @@ connectlife.0
 │   ├── connection
 │   ├── lastUpdate
 │   ├── lastError
-│   └── nextRetry
+│   ├── nextRetry
+│   └── session
 └── devices
     └── DEVICE
         ├── info
@@ -101,6 +141,13 @@ Based in part on https://github.com/Bilan/connectlife-api-connector
 - Publication in the official ioBroker adapter repository
 
 ## Changelog
+
+### **WORK IN PROGRESS**
+
+- Added read-only washing machine states below `controls` (program, status, remaining time, progress, end time, spin speed, energy and water consumption).
+- Added readable texts for known washing machine codes, a `finished` indicator and a `statusText` state.
+- Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
+- The login session is stored encrypted in `info.session`, so restarts and updates no longer cause full account logins and login rate limits.
 
 ### 0.3.1 (2026-08-06)
 
