@@ -10,7 +10,7 @@
 [Deutsche Dokumentation](README_DE.md)
 
 > [!NOTE]
-> Experimental, unofficial ioBroker adapter for the ConnectLife Cloud. It has been tested with Hisense air conditioners and a Hisense refrigerator. Manufacturer information is available on the [Hisense website](https://global.hisense.com/).
+> Experimental, unofficial ioBroker adapter for the ConnectLife Cloud. It has been tested with Hisense air conditioners, a Hisense refrigerator and a Gorenje washer-dryer. Manufacturer information is available on the [Hisense website](https://global.hisense.com/).
 > Accounts created exclusively through Google, Apple or Microsoft sign-in are not currently supported. The adapter requires a ConnectLife email address and password.
 
 ## Requirements
@@ -20,24 +20,25 @@
 - Admin 7.6.20 or newer
 - A ConnectLife account with an email address and ConnectLife password
 
+## Supported devices
+
+| Device | ConnectLife type | What the adapter provides |
+|---|---|---|
+| Air conditioner | e.g. `009` | Control: power, target temperature, mode, fan speed, silent, turbo, eco, swing |
+| Washing machine / washer-dryer | `025` | Read-only status: program, phase, remaining time, progress, end time, temperature, spin speed, energy and water consumption |
+| Refrigerator | `026` | Control: target temperatures, super cool, super freeze, eco, holiday mode. Status: temperatures, humidity, door and over-temperature alarms |
+| Other ConnectLife devices | – | All original properties as raw states below `raw` |
+
 ## Features
 
-- ConnectLife login via Gigya and OAuth
-- OAuth refresh-token support to reduce full account logins
+- ConnectLife login via Gigya and OAuth with refresh tokens
 - Encrypted storage of the login session, so adapter restarts and updates do not trigger new full account logins
-- Rate-limit handling with exponential backoff and a visible next retry time
-- Automatic discovery of devices registered in the account
-- Periodic retrieval of `statusList`
-- Automatic creation of raw property states
-- Air-conditioner control for power, target temperature, operating mode, fan speed, silent, turbo, eco, horizontal swing and vertical swing
-- Read-only status states for washing machines (e.g. Hisense/Gorenje, device type 025): program, status, remaining time, progress, end time, spin speed, energy and water consumption
-- Refrigerator control (device type `026`) for fridge, freezer and variable-zone target temperatures, super cool, super freeze, eco and holiday mode, plus read-only compartment and ambient temperatures, ambient humidity and door/over-temperature alarms below `status`. States are only created for features the appliance reports, and temperature limits are taken from the appliance
-- Optional writing of unknown raw properties
+- Login rate-limit handling with exponential backoff and a visible next retry time
+- Automatic discovery of all devices registered in the account and periodic polling
+- Friendly, typed states for air conditioners, washing machines and refrigerators
+- Optional raw states for every original property, optionally writable
 - Connection and error states below `info`
-- Automatic one-time retry after a ConnectLife `randStr check fail` response
-- Automatic one-time fast retry after an initial transient cloud or device-synchronization error
-- Cloud connection status separated from individual device-synchronization errors
-- Stable connection indicator during isolated temporary cloud errors
+- Automatic retries after temporary cloud errors and `randStr check fail` responses
 
 ## Screenshots
 
@@ -57,48 +58,48 @@ GitHub URL:
 https://github.com/Andiweli/ioBroker.connectlife
 ```
 
-Open the created instance and enter the ConnectLife email address and password.
+Open the created instance and enter the ConnectLife email address and password. Updates are installed the same way.
 
-## Login rate limits
+## Air conditioners
 
-ConnectLife may temporarily reject full account logins when too many login attempts occur. During this period the instance remains yellow, `info.connection` is `false`, and the adapter writes the reason and scheduled retry time to `info.lastError` and `info.nextRetry`.
+Writable states below `devices.<device>.controls`:
 
-Leave the adapter running so its exponential backoff can control the retries. After a successful login, `info.connection` becomes `true` and both retry states are cleared.
+| State | Meaning |
+|---|---|
+| `power` | On/off |
+| `targetTemperature` | Target temperature in °C |
+| `mode` | Operating mode: fan, heat, cool, dry, auto |
+| `fanSpeed` | Fan speed: auto, super low, low, medium, high, super high |
+| `silent` | Silent mode |
+| `turbo` | Turbo mode |
+| `eco` | Eco mode |
+| `horizontalSwing` | Horizontal swing: straight, right, both sides, swing, left |
+| `verticalSwing` | Vertical swing |
 
-The adapter stores its login session (OAuth tokens and an active login backoff) encrypted in `info.session`. After a restart or update it continues with the stored session instead of performing a new full account login, and an active backoff is respected. The session is only reused for the same ConnectLife login; to force a fresh login, delete the value of `info.session` and restart the instance.
+## Washing machines and washer-dryers
 
-## Writing raw properties
-
-The adapter stores the original properties returned by ConnectLife below `devices.<device>.raw`.
-
-When **Allow writes to unknown raw properties** is enabled, these original properties can be sent directly to the ConnectLife Cloud. This is primarily intended for testing functions that do not yet have a dedicated control state. Not every raw property is writable, and invalid values may be rejected by the cloud or device.
-
-Keep this option disabled for normal operation.
-
-## Washing machines
-
-For washing machines (tested with a Gorenje washing machine, device type `025`), the adapter creates the following **read-only** states below `devices.<device>.controls`:
+Tested with a Gorenje washer-dryer (WDG39014, device type `025`). The adapter creates the following **read-only** states below `devices.<device>.controls`:
 
 | State | Meaning |
 |---|---|
 | `running` | Program is running |
 | `finished` | Program finished, laundry not yet removed (resets when the door is opened) |
 | `statusText` | Readable status in the system language: Standby, Wash, Rinse, Spin, Dry, Finished, Error (with error text) |
-| `machineStatus` | Machine status (code) |
-| `programId` | Selected program (code) |
-| `programPhase` | Current program phase (code) |
+| `machineStatus` | Machine status |
+| `programId` | Selected program |
+| `programPhase` | Current program phase |
 | `remainingTime` | Remaining time in minutes |
 | `totalTime` | Total program time in minutes |
 | `progress` | Program progress in % |
 | `endTime` | Estimated end time (HH:MM), empty when not running |
-| `temperatureLevel` | Temperature level (code, not °C) |
+| `temperatureLevel` | Wash temperature level (e.g. 4 = 40 °C) |
 | `spinSpeed` | Spin speed in rpm |
 | `rinseCount` | Number of rinses |
-| `doorStatus` | Door status (code) |
+| `doorStatus` | Door lock status |
 | `childLock` | Child lock active |
-| `errorCode` | Error code (0 = no error) |
-| `energyConsumption` | Energy consumption in kWh |
-| `waterConsumption` | Water consumption in litres |
+| `errorCode` | Error code |
+| `energyConsumption` | Energy consumption of the current cycle in kWh |
+| `waterConsumption` | Water consumption of the current cycle in litres |
 
 ConnectLife does not document the code values. Known codes are shown as text (in German or English, depending on the system language); unknown codes are shown as numbers:
 
@@ -109,24 +110,63 @@ ConnectLife does not document the code values. Known codes are shown as text (in
 - `programId`: 1 = cotton drying, 2 = synthetics drying, 4 = refresh, 5 = extra hygiene, 6 = drum clean, 7 = cotton, 8 = synthetics, 9 = Eco 40-60, 10 = wool, 11 = quick wash + dry, 14 = spin, 16 = baby, 20 = rinse + spin, 41 = Power 49', 49 = daily wash
 - `temperatureLevel`: wash temperature in steps of 10 °C (e.g. 4 = 40 °C, 6 = 60 °C)
 
-Further programs and temperature levels will be added as they are identified. These states cannot be written; remote control of washing machines is intentionally not supported.
+Further programs will be added as they are identified. These states cannot be written; remote control of washing machines is intentionally not supported.
+
+## Refrigerators
+
+Tested with a Hisense BCD-560WP2BWF1 (device type `026`). States are only created for features the appliance reports, and temperature limits are taken from the appliance.
+
+Writable states below `devices.<device>.controls`:
+
+| State | Meaning |
+|---|---|
+| `fridgeTargetTemperature` | Fridge target temperature in °C |
+| `freezerTargetTemperature` | Freezer target temperature in °C |
+| `variableZoneTargetTemperature` | Variable zone target temperature in °C |
+| `superCool` | Super cool |
+| `superFreeze` | Super freeze |
+| `eco` | Eco mode |
+| `holiday` | Holiday mode |
+
+Read-only states below `devices.<device>.status`:
+
+| State | Meaning |
+|---|---|
+| `fridgeTemperature`, `freezerTemperature`, `variableZoneTemperature` | Current compartment temperatures in °C |
+| `ambientTemperature`, `ambientHumidity` | Ambient temperature in °C and humidity in % |
+| `fridgeDoorAlarm`, `freezerDoorAlarm`, `variableZoneDoorAlarm` | Door open alarms |
+| `fridgeOverTemperatureAlarm`, `freezerOverTemperatureAlarm`, `variableZoneOverTemperatureAlarm` | Over-temperature alarms |
+
+## Login rate limits
+
+ConnectLife may temporarily reject full account logins when too many login attempts occur. During this period the instance remains yellow, `info.connection` is `false`, and the adapter writes the reason and scheduled retry time to `info.lastError` and `info.nextRetry`.
+
+Leave the adapter running so its exponential backoff can control the retries. After a successful login, `info.connection` becomes `true` and both retry states are cleared.
+
+The adapter stores its login session (OAuth tokens and an active login backoff) encrypted in `info.session`. After a restart or update it continues with the stored session instead of performing a new full account login, and an active backoff is respected. The session is only reused for the same ConnectLife login; to force a fresh login, delete the value of `info.session` and restart the instance.
+
+## Raw properties
+
+When **Create raw property states** is enabled, the adapter stores all original properties returned by ConnectLife below `devices.<device>.raw`.
+
+When **Allow writes to unknown raw properties (advanced)** is enabled, these original properties can be sent directly to the ConnectLife Cloud. This is primarily intended for testing functions that do not yet have a dedicated state. Not every raw property is writable, and invalid values may be rejected by the cloud or device. Keep this option disabled for normal operation.
 
 ## Object structure
 
 ```text
 connectlife.0
 ├── info
-│   ├── connection
-│   ├── lastUpdate
-│   ├── lastError
-│   ├── nextRetry
-│   └── session
+│   ├── connection      cloud connection
+│   ├── lastUpdate      last successful update
+│   ├── lastError       last error message
+│   ├── nextRetry       next login attempt during a rate limit
+│   └── session         encrypted login session
 └── devices
     └── DEVICE
-        ├── info
-        ├── status
-        ├── controls
-        └── raw
+        ├── info        name, room, type, online
+        ├── status      read-only values and complete status JSON
+        ├── controls    friendly states (writable unless marked read-only)
+        └── raw         original ConnectLife properties (optional)
 ```
 
 ## Important notice
@@ -135,24 +175,23 @@ The ConnectLife interface used by this adapter is unofficial and reverse-enginee
 
 This adapter was developed with AI assistance and is available at https://github.com/Andiweli/ioBroker.connectlife
 
-Based in part on https://github.com/Bilan/connectlife-api-connector
+Based in part on https://github.com/Bilan/connectlife-api-connector. Thanks to [@AlanSRU](https://github.com/AlanSRU) for the refrigerator support and the login fix.
 
 ## Not yet included
 
-- Energy consumption
+- Energy statistics and consumption history
 - Publication in the official ioBroker adapter repository
 
 ## Changelog
 
-### **WORK IN PROGRESS**
+### 0.4.0 (2026-12-13)
 
-- Fixed ConnectLife logins failing with `403048 Api rate limit exceeded` by no longer sending a hard-coded, shared Gigya `gmid`.
-- Added read-only washing machine states below `controls` (program, status, remaining time, progress, end time, spin speed, energy and water consumption).
-- Added readable texts for known washing machine codes (machine status, phases, door, errors, 15 programs, temperatures), a `finished` indicator and a `statusText` state.
-- Updated dependencies (adapter-core, axios, eslint-config, release-script, @types/node, @iobroker/testing) and the GitHub check action.
-- Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
+- Added washing machine and washer-dryer support (device type `025`): read-only states for program, phase, status text, remaining time, progress, end time, temperature, spin speed, child lock, error code, energy and water consumption, with readable texts for known codes.
+- Added refrigerator support (device type `026`) with target temperatures, super cool, super freeze, eco and holiday mode, plus compartment temperatures and alarms (by @AlanSRU).
+- Fixed ConnectLife logins failing with `403048 Api rate limit exceeded` by no longer sending a hard-coded Gigya `gmid` shared by all installations (by @AlanSRU).
 - The login session is stored encrypted in `info.session`, so restarts and updates no longer cause full account logins and login rate limits.
-- Added refrigerator support (device type `026`) with friendly control and status states. Air-conditioner states are unchanged.
+- Writes to read-only states are no longer forwarded to the ConnectLife Cloud.
+- Updated dependencies and test tooling.
 
 ### 0.3.1 (2026-08-06)
 
